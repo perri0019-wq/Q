@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DICE Hi-Lo</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-weight: 600;
+    }
+
+    body {
+      background: #f5f6fa;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      color: #000;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      padding: 10px 14px;
+    }
+
+    .balance {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      padding: 6px 10px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+      font-size: 15px;
+    }
+
+    .balance img {
+      width: 18px;
+      height: 18px;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: calc(100vh - 48px);
+    }
+
+    .game {
+      width: 100%;
+      max-width: 340px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    }
+
+    h1 {
+      text-align: center;
+      margin: 8px 0 16px;
+    }
+
+    .input-group {
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+      opacity: 0.75;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 8px;
+      font-size: 15px;
+      border: 1px solid #ccc;
+      border-radius: 10px 10px 0 0;
+      text-align: center;
+    }
+
+    .bet-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .bet-actions button {
+      flex: 1;
+      padding: 7px;
+      font-size: 14px;
+      border: none;
+      border-radius: 10px;
+      background: #1e88e5;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .slider {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .buttons button {
+      flex: 1;
+      padding: 12px;
+      font-size: 15px;
+      border: none;
+      border-radius: 14px;
+      background: #1e88e5;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .result {
+      margin-top: 16px;
+      background: #f1f3f6;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .win { color: #2e7d32; }
+    .lose { color: #c62828; }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="balance">
+    <img src="coin.png">
+    <span id="balance">0</span>
+  </div>
+</div>
+
+<div class="container">
+  <div class="game">
+    <h1>🎲 DICE</h1>
+
+    <!-- Ставка -->
+    <div class="input-group">
+      <label>Ставка</label>
+      <input type="number" id="bet" value="100" min="1">
+
+      <div class="bet-actions">
+        <button onclick="halfBet()">½</button>
+        <button onclick="doubleBet()">x2</button>
+      </div>
+    </div>
+
+    <!-- Шанс -->
+    <div class="input-group">
+      <label>Шанс (%)</label>
+      <input type="number" id="chance" min="1" max="95" value="50">
+      <input
+        type="range"
+        class="slider"
+        min="1"
+        max="95"
+        value="50"
+        id="chanceSlider"
+      >
+    </div>
+
+    <div class="buttons">
+      <button onclick="play('less')">МЕНЬШЕ</button>
+      <button onclick="play('more')">БОЛЬШЕ</button>
+    </div>
+
+    <div class="result" id="result">
+      Сделай ставку и выбери кнопку
+    </div>
+  </div>
+</div>
+
+<script>
+  class DiceHiLo {
+    roll() {
+      return Math.floor(Math.random() * 25999) + 1;
+    }
+    multiplier(chance) {
+      return (100 / chance) * 0.97;
+    }
+  }
+
+  const game = new DiceHiLo();
+
+  let balance = Number(localStorage.getItem('balance')) || 1000;
+
+  const balanceEl = document.getElementById('balance');
+  const betInput = document.getElementById('bet');
+  const chanceInput = document.getElementById('chance');
+  const slider = document.getElementById('chanceSlider');
+  const resultBox = document.getElementById('result');
+
+  function updateBalance() {
+    balanceEl.textContent = balance.toFixed(2);
+    localStorage.setItem('balance', balance);
+  }
+
+  function halfBet() {
+    betInput.value = Math.max(1, Math.floor(betInput.value / 2));
+  }
+
+  function doubleBet() {
+    betInput.value = Math.min(balance, betInput.value * 2);
+  }
+
+  chanceInput.oninput = () => {
+    chanceInput.value = Math.min(95, Math.max(1, chanceInput.value));
+    slider.value = chanceInput.value;
+  };
+
+  slider.oninput = () => {
+    chanceInput.value = slider.value;
+  };
+
+  function play(choice) {
+    const bet = Number(betInput.value);
+    const chance = Number(chanceInput.value);
+
+    if (bet < 1 || bet > balance) {
+      resultBox.textContent = '❌ Неверная ставка';
+      return;
+    }
+
+    balance -= bet;
+
+    const roll = game.roll();
+    const win =
+      (choice === 'less' && roll <= 12999) ||
+      (choice === 'more' && roll > 12999);
+
+    if (win) balance += bet * game.multiplier(chance);
+
+    updateBalance();
+
+    resultBox.innerHTML = `
+      Число: <b>${roll}</b><br>
+      <b class="${win ? 'win' : 'lose'}">
+        ${win ? 'Победа' : 'Проигрыш'}
+      </b>
+    `;
+  }
+
+  updateBalance();
+</script>
+
+</body>
+</html>
